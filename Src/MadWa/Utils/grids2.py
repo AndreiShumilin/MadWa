@@ -110,7 +110,7 @@ class KGrid:
         self.Lcenters = []
         self.Lweights = []
 
-        self.center = np.zeros((1,3))
+        self.centers = np.zeros((1,3))
         self.weights = np.zeros(1)
 
     def makeArrays(self):

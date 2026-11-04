@@ -33,7 +33,64 @@ kpth_marker2 = 'end kpoint_path'
 
 kmesh_marker = 'mp_grid'
 
+
+def getaxis(s):
+    ax = np.zeros(3)
+    sl1 = s.split('=')
+    if len(sl1)<2:
+        return '', ax
+    name = sl1[0]
+    sax = sl1[1]
+    lsax = sax.split(',')
+    ax[0] = float(lsax[0])
+    ax[1] = float(lsax[1])
+    ax[2] = float(lsax[2])
+    return name, ax
+
+
+
 def win_projections(lines):
+    Nl = len(lines)
+    projDict = {'s':0,
+               'p':1,
+               'd':2,
+               'f':3}
+    proj_marker1 = 'begin projections'
+    proj_marker2 = 'end projections'
+    iln = 0
+    toread = False
+
+    projL1 = []
+    
+    for iln in range(Nl):
+        ln = lines[iln]
+        if proj_marker1 in ln:
+            toread = True
+        elif proj_marker2 in ln:
+            toread = False
+        elif toread:
+            #L1a = ln.split()[0]
+            L1b = ln.split(':')
+            if len(L1b) >= 2:
+                At = L1b[0]
+                projT = L1b[1].split()[0]
+                ax1 = np.array((1.0, 0, 0))
+                az1 = np.array((0, 0, 1.0))
+                if projT in projDict.keys():
+                    projl = projDict[projT]
+                else:
+                    projl = -1000
+                for ii in range(2, len(L1b)):
+                    nam, axis = getaxis(L1b[ii])
+                    if (nam=='x') or (nam=='X'):
+                        ax1 = axis
+                    if (nam=='z') or (nam=='Z'):
+                        az1 = axis
+                projL1.append( (At, projT, projl, az1, ax1)  )      
+    return projL1
+
+
+def win_projections_old(lines):
     Nl = len(lines)
     projDict = {'s':0,
                'p':1,
@@ -55,7 +112,7 @@ def win_projections(lines):
         elif toread:
             L1a = ln.split()[0]
             L1b = L1a.split(':')
-            if len(L1b) == 2:
+            if len(L1b) >= 2:
                 At = L1b[0]
                 projT = L1b[1]
                 if projT in projDict.keys():
@@ -64,7 +121,8 @@ def win_projections(lines):
                     projl = -1000
                 projL1.append( (At, projT, projl)  )      
     return projL1
-        
+
+
 
 def win_cell(lines):
     Nl = len(lines)

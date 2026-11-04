@@ -46,9 +46,20 @@ def projections_from_TB(TB, ax=ex, az=ez, r=1, zona=1.0):
     projDetails = []
 
     def addProjections(At, prj):
+        Nprj = len(prj)
         coo = At[1]
         l = prj[2]
         Nm = 2*l+1
+        if Nprj>3:
+            az1 = prj[3]
+        else:
+            az1 = az
+
+        if Nprj>4:
+            ax1 = prj[4]
+        else:
+            ax1 = ax
+        
         for m in range(1, Nm+1):
             projD = {}
             projD['atom'] = At[0]
@@ -56,8 +67,8 @@ def projections_from_TB(TB, ax=ex, az=ez, r=1, zona=1.0):
             projD['l'] = l
             projD['mr'] = m
             projD['r'] = r
-            projD['z-axis'] = az
-            projD['x-axis'] = ax
+            projD['z-axis'] = az1
+            projD['x-axis'] = ax1
             projD['zona'] =zona
             projDetails.append(projD)
     
