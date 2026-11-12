@@ -251,7 +251,7 @@ class TBasic:
         self.projections_exist = True
 
     def readCenters(self, cenfile):
-        self.centres = wIO.wanReads_files.readXYZ(cenfile)
+        self.centers = wIO.wanReads_files.readXYZ(cenfile)
 
     def manualProjections(self, atoms, proj, W, window=None):
         """

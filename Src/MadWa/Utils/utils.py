@@ -141,4 +141,19 @@ def FindRv(rvAr, rv1):
     return ifou, found
 
 
+def RelativeIncellCoo(co1, cell):
+    co2 = np.linalg.solve(np.transpose(cell), co1)
+    return co2
+
+
+def findAtomSymb(rco, Atoms, cell, prec=3e-2):
+    found = False
+    sy = 'At'
+    for iat, at in enumerate(Atoms):
+        coA = at[1]
+        coAr = RelativeIncellCoo(coA, cell)
+        if np.linalg.norm(coAr - rco) < prec:
+            found = True
+            sy = at[0]
+    return sy, found
 
