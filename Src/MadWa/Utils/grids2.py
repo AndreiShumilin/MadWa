@@ -5,6 +5,8 @@ import matplotlib.pyplot as plt
 
 import MadWa.Tbasic.tbroutines as tbroutines
 
+from . import utils as ut
+from .grids2graph import *
 
 # Important note: order of the verticies:
 # 2D: 0:(00), 1:(01), 2:(10), 3:(11)
@@ -103,6 +105,10 @@ class KGrid:
     def __init__(self, dim, cell=np.eye(3)):
         self.dim = dim
         self.cell = cell
+        if self.dim == 2:
+            self.rcell = ut.make_2Dreciprocal_cell(cell)
+        else:
+            self.rcell = ut.make_reciprocal_cell(cell)
         self.N = 0
         self.ready = False
         
@@ -292,31 +298,61 @@ def Uniform_Krid(Nkx, Nky, Nkz,  cell=np.eye(3), dim=3 ):
 ##############################\
 ##   Grid Plotting
 
-def plotCell(vert, lw=0.3):
-    xx1 = [vert[0][0], vert[2][0]]
-    xx2 = [vert[2][0], vert[3][0]]
-    xx3 = [vert[3][0], vert[1][0]]
-    xx4 = [vert[1][0], vert[0][0]]
+# def plotCell(vert, lw=0.3):
+#     xx1 = [vert[0][0], vert[2][0]]
+#     xx2 = [vert[2][0], vert[3][0]]
+#     xx3 = [vert[3][0], vert[1][0]]
+#     xx4 = [vert[1][0], vert[0][0]]
 
-    yy1 = [vert[0][1], vert[2][1]]
-    yy2 = [vert[2][1], vert[3][1]]
-    yy3 = [vert[3][1], vert[1][1]]
-    yy4 = [vert[1][1], vert[0][1]]
-    plt.plot(xx1, yy1, 'k-', linewidth=lw)
-    plt.plot(xx2, yy2, 'k-', linewidth=lw)
-    plt.plot(xx3, yy3, 'k-', linewidth=lw)
-    plt.plot(xx4, yy4, 'k-', linewidth=lw)
-
-
-def PlotGrid2D(Gr, plotcells=False, msize=0.75):
-    plt.figure(figsize=(15,15))
-    x = Gr.centers[...,0]
-    y = Gr.centers[...,1]
-    plt.plot(x,y,'D', ms=msize)
-    if plotcells:
-        for i in range(Gr.N):
-            plotCell(Gr.Lvertices[i])
-    plt.show()
+#     yy1 = [vert[0][1], vert[2][1]]
+#     yy2 = [vert[2][1], vert[3][1]]
+#     yy3 = [vert[3][1], vert[1][1]]
+#     yy4 = [vert[1][1], vert[0][1]]
+#     plt.plot(xx1, yy1, 'k-', linewidth=lw)
+#     plt.plot(xx2, yy2, 'k-', linewidth=lw)
+#     plt.plot(xx3, yy3, 'k-', linewidth=lw)
+#     plt.plot(xx4, yy4, 'k-', linewidth=lw)
 
 
+# def PlotGrid2D(Gr, plotcells=False, msize=0.75):
+#     plt.figure(figsize=(15,15))
+#     x = Gr.centers[...,0]
+#     y = Gr.centers[...,1]
+#     plt.plot(x,y,'D', ms=msize)
+#     if plotcells:
+#         for i in range(Gr.N):
+#             plotCell(Gr.Lvertices[i])
+#     plt.show()
 
+
+####################################################
+## Useful functions for refining Grids:
+
+def nearEf(vert, H, rvecs, deg, cell, Ef):
+    Nv = vert.shape[0]
+    Energs = np.zeros(Nv, dtype=np.float64)
+    for iv in range(Nv):
+        kv = vert[iv]
+        Hk = tbroutines.Hk_njit(H, rvecs, deg, kv, cell)
+        evals = np.linalg.eigvalsh(Hk)
+        e1 = np.min(np.abs(evals-Ef))
+        Energs[iv] = e1
+    return np.min(Energs)
+
+
+
+def TwoEnergiesZero(vert, H, rvecs, deg, cell, Ef):
+    r"""
+    function used to detect points in k-space where two energies are close to Ef
+    returns the minimal energy interval around Ef, containing two states at at leasy one k-vector
+    among verts
+    """
+    Nv = vert.shape[0]
+    Energs = np.zeros(Nv, dtype=np.float64)
+    for iv in range(Nv):
+        kv = vert[iv]
+        Hk = tbroutines.Hk_njit(H, rvecs, deg, kv, cell)
+        evals = np.linalg.eigvalsh(Hk)
+        evals2 = np.sort( np.abs(evals - Ef)  )
+        Energs[iv] = evals2[1]
+    return np.min(Energs)

@@ -2,7 +2,7 @@ import numpy as np
 from .wanReads_win import readWin
 
 
-__all__ = ['readWin','readAmn','readU','readEig','readXYZ','readHR','read_tb_file']
+__all__ = ['readWin','readAmn','readU','readEig','readXYZ','readHR','read_tb_file','read_r']
 
 def readAmn(fileAmn):
     r"""
@@ -205,5 +205,55 @@ def read_tb_file(tb_file):
                 r_mat[r_idx, i, j, 2] = float(data[6]) + 1j * float(data[7])
                 
     return rvects, h_ij, r_mat, deg, (num_wann, num_rvec)
+
+
+
+
+def read_r(r_file): 
+    r"""
+    reads files of .r format from wannier90 (matrix of coordinate operator)
+    rturns:
+
+    X_ij, Y_ij, Z_ij : operators of x,y and z coordinates
+    rvecs : [num_rvec x 3] int matrix
+    deg - list of degeneracies
+    pars = (num_wann, num_rvec)
+    num_wann - number of Wannier functions
+    num_rvec - number of r-vectros
+    """
+    with open(r_file, 'r') as f:
+            lines = f.readlines()
+    num_wann = int(lines[1]) #Number of wannier functions
+    num_rvec = int(lines[2]) #number of R vectors
+
+    dim = num_wann
+    rvects = np.zeros((num_rvec,3), dtype =int) #Note that the R vector is reapeted num_wann**2 times in the file. This can be improve by having just the non-   equal R vectors 
+    #indexes = np.zeros((num_rvec*(num_wann**2),2)) # i and j indexes
+    X_ij = np.zeros((num_rvec, dim, dim), dtype=np.complex128) # matrix elements of x
+    Y_ij = np.zeros((num_rvec, dim, dim), dtype=np.complex128) # matrix elements of y
+    Z_ij = np.zeros((num_rvec, dim, dim), dtype=np.complex128) # matrix elements of y
+    start = 3 
+    idx = 0
+    #------------ Adding the elements to each array -------------------------
+    for r in range(num_rvec):
+        for n in range(num_wann**2):
+            line=lines[start+idx].split()
+            R = list(map(int,line[:3]))
+            rvects[r] = R
+            i = int(line[3]) - 1
+            j = int(line[4]) - 1
+            Xre = float(line[5])
+            Xim = float(line[6])
+            Yre = float(line[7])
+            Yim = float(line[8])
+            Zre = float(line[9])
+            Zim = float(line[10])
+            X_ij[r, i, j] = Xre + 1j * Xim
+            Y_ij[r, i, j] = Yre + 1j * Yim
+            Z_ij[r, i, j] = Zre + 1j * Zim
+            idx += 1
+    return X_ij, Y_ij, Z_ij, rvects, (num_wann, num_rvec)
+
+
 
 

@@ -97,7 +97,7 @@ class WanRes:
     r"""
     class to store and analize results of wannier90
     """
-    def __init__(self, seedname=None, Short=True, readTB=False):
+    def __init__(self, seedname=None, Short=True, readTB=False, rconstructW=True):
         r"""
         readTB - if true, will read Hamiltonian from _tb file instead of _hr
         """
@@ -141,6 +141,7 @@ class WanRes:
                 self.kpts = self.fullwinD['kpts']
 
                 Amn0, pars = read.readAmn(amnfile)
+                self.Amn0 = Amn0
                 U0, kar = read.readU(Ufile)
                 Udis, kar_dis = read.readU(UDISfile)
                 eig = read.readEig(eigfile, self.Nk, self.Nb)
@@ -158,8 +159,29 @@ class WanRes:
                     Utotal[ik] = Udis[ik]@U0[ik]
                 self.Utotal = Utotal
 
-                self.W = reconstructW(self.Amn, self.Utotal, self.kpts, self.rvecs)
+                if rconstructW:
+                    self.W = reconstructW(self.Amn, self.Utotal, self.kpts, self.rvecs)
 
+    def readInput(self, seedname):
+        r"""
+        reads only information from the input filed
+        """
+        infile = seedname + '.win'
+        amnfile = seedname + '.amn'
+        eigfile = seedname + '.eig'
+        winD = read.readWin(infile)
+        self.fullwinD = winD
+        self.cell = winD['cell']
+        self.atoms = winD['atoms']
+        self.Nw = winD['nw']
+        self.Nb = winD['nb']
+        
+        Amn0, pars = read.readAmn(amnfile)
+        eig = read.readEig(eigfile, self.Nk, self.Nb)
+        self.Amn = Amn0
+        self.eig = eig
+        self.Amn_pars = pars
+    
     def ShowProj(self, rv=(0,0,0), Lfig=3, vmin=-3, vmax=0):
         plt.figure(figsize=(Lfig,Lfig))
         rvt = tuple(rv)

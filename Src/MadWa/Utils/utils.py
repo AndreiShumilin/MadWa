@@ -6,6 +6,8 @@ import numba as nb
 __all__ = ['ex','ey','ez','cellVolume','makebasis']
 
 
+gen_zero = 1e-7
+
 ex = np.array((1.0, 0.0, 0.0), dtype=np.float64)
 ey = np.array((0.0, 1.0, 0.0), dtype=np.float64)
 ez = np.array((0.0, 0.0, 1.0), dtype=np.float64)
@@ -64,6 +66,22 @@ def make_reciprocal_cell(cell):
     Kcell[2] = b3
 
     return Kcell
+
+
+
+
+def make_2Dreciprocal_cell(cell):
+    r"""
+    make a 2D reciprocal cell:
+    it takes a1 and a2 vectors as a cell vectors (they must be in xy-plane) 
+    and makes a3=ez
+    to keep reciprocal vectors b1, b2 in xy-plane
+    """
+    cell1 = cell.copy()
+    cell1[2] = ez
+    Kcell = make_reciprocal_cell(cell)
+    return Kcell
+
 
 
 
@@ -156,4 +174,24 @@ def findAtomSymb(rco, Atoms, cell, prec=3e-2):
             found = True
             sy = at[0]
     return sy, found
+
+@nb.njit
+def vecKron(psi1, psi2):
+    N = len(psi1)
+    psi1c = psi1.copy()
+    psi1T = psi1c.reshape((N,1))
+    return np.kron(psi1T,psi2)
+
+def getPsi(TB, k, ib):
+    r"""
+    gets the wavefunction, based on tight-binding model (TB)
+    k-point (k) and number of band (ib)
+    """
+    Hk = TB.get_Hk(k)
+    Nw = TB.num_wann
+    eig, evec = np.linalg.eigh(Hk)
+    psi =  evec[...,ib]
+    return psi
+
+
 

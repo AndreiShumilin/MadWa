@@ -7,7 +7,9 @@ import numpy as np
 import numba as nb
 from .. import wannierIO as wIO
 from .tbroutines import *
+from . import tbroutines as tbrut
 from ..Utils import utils as ut
+from ..Utils import TBoperators as oper
 
 __all__ = ['TBasic']
 
@@ -153,6 +155,25 @@ class TBasic:
         self.recip_cell = self._get_reciprocal_lattice()
         self.ready = True
 
+    def project_with_w90_input(self, rvects, fwin, famn, feig):
+        r"""
+        make an incomplete TB model by projection from Bloch states to the orbitals
+        uses files from VASP-W90 interface
+        fwin - .win file
+        famn - .amn file
+        feig - .eig file
+        rvects - user provided array of (integer) r-vectors
+        """
+        Amn, (Nb, Nk, Nw) = wIO.readAmn(famn)
+        eig = wIO.readEig(feig, Nk, Nb)
+        winD = wIO.readWin(fwin)
+        Hr = tbrut.projectHAmiltonian(Amn, eig, winD['kpts'], rvects, winD['cell'])
+        self.manual(Hr, rvects, cell=winD['cell'], kpts=winD['kpts'])
+        self.atoms = winD['atoms']
+        self.proj = winD['proj'] 
+        
+        
+
     # ------------------------------------------------------------
     # LATTICE
     # ------------------------------------------------------------
@@ -252,6 +273,17 @@ class TBasic:
 
     def readCenters(self, cenfile):
         self.centers = wIO.wanReads_files.readXYZ(cenfile)
+
+    def readRoper(self, r_file):
+        r"""
+        reads operators of x,y and z in wannier basis from the file
+        seedname_r.dat
+        of wannier output (generated when the tag is set: write_rmn = true)
+        """
+        X_ij0, Y_ij0, Z_ij0, rvects, (num_wann, num_rvec) = wIO.read_r(r_file)
+        self.X_ij = oper.reformatOperator(X_ij0, rvects, self.Irvects)
+        self.Y_ij = oper.reformatOperator(Y_ij0, rvects, self.Irvects)
+        self.Z_ij = oper.reformatOperator(Z_ij0, rvects, self.Irvects)
 
     def manualProjections(self, atoms, proj, W, window=None):
         """

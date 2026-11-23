@@ -112,3 +112,28 @@ def bands_w90(kpaths, recip, num_wann, H_ij, rvects, deg, cell, Nst):
         bands[i] = e
     # pass
     return bands
+
+
+
+def projectHAmiltonian(Amn, eig, kpts, rvecs, cell):
+    r"""
+    project Hamiltonian from VASP Bloch states
+    on the target projection (based on the input of w90)
+    """
+    Nrv = len(rvecs)
+    Nk, Nb, Nw = Amn.shape
+    Hr = np.zeros((Nrv,Nw,Nw), dtype=np.complex128)
+    for irv in range(Nrv):
+        rv = rvecs[irv].astype(np.float64)
+        # print('rv = ', rv)
+        # print('----------')
+        for ik in range(Nk):
+            eigK = np.diag(eig[ik])
+            exp1 = np.exp(-1j*2*np.pi*kpts[ik]@rv)
+            #print(exp1)
+            H1 = np.transpose(np.conjugate(Amn[ik]))@eigK@Amn[ik]
+            H1 = H1*exp1/Nk
+            Hr[irv] += H1
+       # print('----------')
+    return Hr
+

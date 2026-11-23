@@ -7,7 +7,7 @@ Module for reading and parsing input files (Wannier90, VASP, etc.) for Hamiltoni
 import numpy as np
 import pymatgen.electronic_structure.core as pmg_spin
 from pymatgen.io.vasp import Vasprun, Kpoints
-import wannier90io as w90io
+#import wannier90io as w90io
 import typing
 import os
 
@@ -361,48 +361,48 @@ def read_centers_atoms(file):
                 at_centers.append( coo )
     return at_names, at_centers
 
-def build_Hk_from_vasprun2(xml_file: str, wan_in: str, ibzkp: str, emin: float = -9) -> typing.Tuple[typing.List[np.ndarray], typing.List[np.ndarray], typing.List[np.ndarray], int]:
-    """
-    Build k-space Hamiltonians from VASP vasprun.xml.
+# def build_Hk_from_vasprun2(xml_file: str, wan_in: str, ibzkp: str, emin: float = -9) -> typing.Tuple[typing.List[np.ndarray], typing.List[np.ndarray], typing.List[np.ndarray], int]:
+#     """
+#     Build k-space Hamiltonians from VASP vasprun.xml.
 
-    Args:
-        xml_file (str): Path to vasprun.xml.
-        wan_in (str): Path to Wannier90 .win file.
-        ibzkp (str): Path to IBZKPT file.
-        emin (float): Minimum energy for eigenvalue shifting.
+#     Args:
+#         xml_file (str): Path to vasprun.xml.
+#         wan_in (str): Path to Wannier90 .win file.
+#         ibzkp (str): Path to IBZKPT file.
+#         emin (float): Minimum energy for eigenvalue shifting.
 
-    Returns:
-        Tuple[List[np.ndarray], List[np.ndarray], List[np.ndarray], int]: Spin-up, spin-down, and non-magnetic Hamiltonians, and number of k-points.
-    """
-    vrun = Vasprun(xml_file, parse_projected_eigen=True)
-    eigvals_up = vrun.eigenvalues[pmg_spin.Spin.up]
-    eigvals_down = vrun.eigenvalues[pmg_spin.Spin.down]
-    nk = eigvals_up.shape[0]
-    nb = eigvals_up.shape[1]
-    assert eigvals_up.shape == eigvals_down.shape, "Spin-up and spin-down eigenvalue shapes mismatch"
+#     Returns:
+#         Tuple[List[np.ndarray], List[np.ndarray], List[np.ndarray], int]: Spin-up, spin-down, and non-magnetic Hamiltonians, and number of k-points.
+#     """
+#     vrun = Vasprun(xml_file, parse_projected_eigen=True)
+#     eigvals_up = vrun.eigenvalues[pmg_spin.Spin.up]
+#     eigvals_down = vrun.eigenvalues[pmg_spin.Spin.down]
+#     nk = eigvals_up.shape[0]
+#     nb = eigvals_up.shape[1]
+#     assert eigvals_up.shape == eigvals_down.shape, "Spin-up and spin-down eigenvalue shapes mismatch"
     
-    Hk_up_list, Hk_down_list, Hk0_list = [], [], []
-    for ik in range(nk):
-        evals_up = shifttomin(eigvals_up[ik, :, 0], emin)  #### should not be in the final version
-        evals_down = shifttomin(eigvals_down[ik, :, 0], emin)
-        Hk_up = np.diag(evals_up.astype(complex))
-        Hk_down = np.diag(evals_down.astype(complex))
-        Hk0 = (Hk_up + Hk_down) / 2.0
-        Hk_up_list.append(Hk_up)
-        Hk_down_list.append(Hk_down)
-        Hk0_list.append(Hk0)
+#     Hk_up_list, Hk_down_list, Hk0_list = [], [], []
+#     for ik in range(nk):
+#         evals_up = shifttomin(eigvals_up[ik, :, 0], emin)  #### should not be in the final version
+#         evals_down = shifttomin(eigvals_down[ik, :, 0], emin)
+#         Hk_up = np.diag(evals_up.astype(complex))
+#         Hk_down = np.diag(evals_down.astype(complex))
+#         Hk0 = (Hk_up + Hk_down) / 2.0
+#         Hk_up_list.append(Hk_up)
+#         Hk_down_list.append(Hk_down)
+#         Hk0_list.append(Hk0)
     
-    vasp_kp0 = Kpoints.from_file(ibzkp)
-    vasp_kp = np.array(vasp_kp0.kpts)
-    with open(wan_in, 'r') as fh:
-        parsed_win = w90io.parse_win_raw(fh.read())
-    wan_kp = np.array(parsed_win['kpoints']['kpoints'])
+#     vasp_kp0 = Kpoints.from_file(ibzkp)
+#     vasp_kp = np.array(vasp_kp0.kpts)
+#     with open(wan_in, 'r') as fh:
+#         parsed_win = w90io.parse_win_raw(fh.read())
+#     wan_kp = np.array(parsed_win['kpoints']['kpoints'])
     
-    Hkw_up_list, Hkw_down_list, Hkw0_list = [], [], []
-    for i in range(wan_kp.shape[0]):      #   modification 25 kpoints in VASP ------ 64 k-points of wannier
-        iVasp = findVec(vasp_kp, np.abs(wan_kp[i]))   # !!! Should not be used in the final version !!!!!!!!!
-        Hkw_up_list.append(Hk_up_list[iVasp])
-        Hkw_down_list.append(Hk_down_list[iVasp])
-        Hkw0_list.append(Hk0_list[iVasp])
+#     Hkw_up_list, Hkw_down_list, Hkw0_list = [], [], []
+#     for i in range(wan_kp.shape[0]):      #   modification 25 kpoints in VASP ------ 64 k-points of wannier
+#         iVasp = findVec(vasp_kp, np.abs(wan_kp[i]))   # !!! Should not be used in the final version !!!!!!!!!
+#         Hkw_up_list.append(Hk_up_list[iVasp])
+#         Hkw_down_list.append(Hk_down_list[iVasp])
+#         Hkw0_list.append(Hk0_list[iVasp])
     
-    return Hkw_up_list, Hkw_down_list, Hkw0_list, wan_kp.shape[0]
+#     return Hkw_up_list, Hkw_down_list, Hkw0_list, wan_kp.shape[0]
