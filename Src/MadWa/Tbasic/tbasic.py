@@ -42,7 +42,7 @@ class TBasic:
         self.ready = False
         self.projections_exist = False
         self.centers = None
-
+        self.Rvdict = {}
         self.fromTB = False
         self.has_R = False
         self.has_V = False
@@ -68,6 +68,7 @@ class TBasic:
         self.H_ij = H_ij
         self.rvects = rvects.astype(np.float64)
         self.Irvects = rvects.astype(np.int32)   ### Integer version or rvects, lets keep it
+        self.Rvdict = {}
         for irv, rv in enumerate(self.Irvects):
             self.Rvdict[tuple(rv)] = irv
         
