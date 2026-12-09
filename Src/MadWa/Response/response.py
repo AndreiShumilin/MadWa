@@ -36,7 +36,7 @@ def Responce(H, Op1, OpV, rvecs, deg, cell,
         Hk = tbroutines.Hk_njit(H, rvecs, deg, kv, cell)
         O1k = oper.kOperator(Op1, rvecs, deg, kv, cell)
         Ovk = oper.kOperator(OpV, rvecs, deg, kv, cell)
-        OO = O1k@Ovk
+        #OO = O1k@Ovk
         eig,evec = np.linalg.eigh(Hk)
         for iw1 in range(Nw):
             for iw2 in range(Nw):
@@ -49,7 +49,8 @@ def Responce(H, Op1, OpV, rvecs, deg, cell,
                 respI = KernelIm(e1,e2,Ef,Gamma)
                 # print(respR, respI)
                 # print('------------')
-                el = np.conjugate(psi1)@OO@psi2
+                #el = np.conjugate(psi1)@OO@psi2
+                el = (np.conjugate(psi1)@O1k@psi2) * (np.conjugate(psi2)@Ovk@psi1)
                 elRe = np.real(el)
                 elIm = np.imag(el)
                 RmapR[ik] += elRe*respR
@@ -57,3 +58,40 @@ def Responce(H, Op1, OpV, rvecs, deg, cell,
                 RR += elRe*respR*w
                 RI += elIm*respI*w
     return RR, RI, RmapR, RmapI
+
+
+
+@nb.njit
+def ResponceK(Hk, O1k, Ovk, 
+             k, 
+             KernelRe, KernelIm, 
+             Ef,
+             Gamma=0.01, w=1):
+    r"""
+    Responce of operator based on analytically integrated Kernels
+    at a single k-vector
+    """
+    Nw = Hk.shape[0]
+    RR = 0
+    RI = 0
+
+    #OO = O1k@Ovk
+    eig,evec = np.linalg.eigh(Hk)
+    for iw1 in range(Nw):
+        for iw2 in range(Nw):
+            e1 = eig[iw1]
+            e2 = eig[iw2]
+            psi1 = evec[...,iw1]
+            psi2 = evec[...,iw2]
+            # print(e1,e2,Ef,Gamma)
+            respR = KernelRe(e1,e2,Ef,Gamma)
+            respI = KernelIm(e1,e2,Ef,Gamma)
+            # print(respR, respI)
+            # print('------------')
+            el = (np.conjugate(psi1)@O1k@psi2) * (np.conjugate(psi2)@Ovk@psi1)
+            elRe = np.real(el)
+            elIm = np.imag(el)
+            RR += elRe*respR*w
+            RI += elIm*respI*w
+    return RR, RI
+

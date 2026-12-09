@@ -44,6 +44,8 @@ class TBasic:
         self.centers = None
 
         self.fromTB = False
+        self.has_R = False
+        self.has_V = False
         
         # Automatically load the data when the object is created
         if not ( (self.hr_file is None) or (self.win_file is None)):
@@ -281,9 +283,45 @@ class TBasic:
         of wannier output (generated when the tag is set: write_rmn = true)
         """
         X_ij0, Y_ij0, Z_ij0, rvects, (num_wann, num_rvec) = wIO.read_r(r_file)
-        self.X_ij = oper.reformatOperator(X_ij0, rvects, self.Irvects)
-        self.Y_ij = oper.reformatOperator(Y_ij0, rvects, self.Irvects)
-        self.Z_ij = oper.reformatOperator(Z_ij0, rvects, self.Irvects)
+        X_ij1 = oper.reformatOperator(X_ij0, rvects, self.Irvects)
+        Y_ij1 = oper.reformatOperator(Y_ij0, rvects, self.Irvects)
+        Z_ij1 = oper.reformatOperator(Z_ij0, rvects, self.Irvects)
+        self.X_ij = oper.Hermitize(X_ij1, self.Irvects)
+        self.Y_ij = oper.Hermitize(Y_ij1, self.Irvects)
+        self.Z_ij = oper.Hermitize(Z_ij1, self.Irvects)
+        self.has_R = True
+
+    def Roper_fromCen(self):
+        r"""
+        creates operators of x,y and z based on the centers of wannier functions
+        """
+        self.X_ij = np.zeros((self.num_rvec, self.num_wann, self.num_wann), dtype=np.complex128)
+        self.Y_ij = np.zeros((self.num_rvec, self.num_wann, self.num_wann), dtype=np.complex128)
+        self.Z_ij = np.zeros((self.num_rvec, self.num_wann, self.num_wann), dtype=np.complex128)
+        for iw in range(self.num_wann):
+            self.X_ij[self.iZeroR,iw,iw] = self.centers[iw,0]
+            self.Y_ij[self.iZeroR,iw,iw] = self.centers[iw,1]
+            self.Z_ij[self.iZeroR,iw,iw] = self.centers[iw,2]
+        self.has_R = True
+    
+
+    def calculate_V_from_R(self):
+        r"""
+        calculates velocity operators based on coordinates operators
+        """
+        if self.has_R:
+            Vgx, Vgy, Vgz = oper.VoperatorGroup(self.H_ij, self.Irvects, self.cell)
+            self.VX_ij = oper.dToperatorR(self.X_ij, self.H_ij, self.Irvects) + Vgx
+            self.VY_ij = oper.dToperatorR(self.Y_ij, self.H_ij, self.Irvects) + Vgy
+            self.VZ_ij = oper.dToperatorR(self.Z_ij, self.H_ij, self.Irvects) + Vgz
+            self.has_V = True
+        else:
+            Vgx, Vgy, Vgz = oper.VoperatorGroup(self.H_ij, self.Irvects, self.cell)
+            self.VX_ij = Vgx
+            self.VY_ij = Vgy
+            self.VZ_ij = Vgz
+            self.has_V = True
+
 
     def manualProjections(self, atoms, proj, W, window=None):
         """

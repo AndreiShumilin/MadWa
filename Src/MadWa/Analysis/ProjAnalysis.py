@@ -84,6 +84,51 @@ def weiE(TB, k, vecWan):
         wei[ib] = w1
     return eig, wei
 
+
+def convoluteE(TB, k, oper, wtype='Re'):
+    r"""
+    calculates weighted energies based on the convolutionwith an operator oper
+    
+    TB - tight-binding model
+    k = k-point
+    operator to convolute
+
+    !!! The procedure targets the situation when 1-1 relation between wannier functions and projections is possible
+    (used in weiSpectrum)
+    """
+    Hk = TB.get_Hk(k)
+    Nw = TB.num_wann
+    eig, evec = np.linalg.eigh(Hk)
+    wei = np.zeros(Nw)
+    for ib in range(Nw):
+        psi =  evec[...,ib]
+        w0 = np.conjugate(psi)@oper@psi
+        if wtype == 'Re':
+            w1 = np.real(w0)
+        elif wtype == 'Im':
+            w1 = np.imag(w0)
+        else:
+            w1 = np.abs(w0)
+        wei[ib] = w1
+    return eig, wei
+
+
+def spinSpectrum(TB, kk, sdir=ut.ez):
+    sig = sdir[0]*ut.sx + sdir[1]*ut.sy + sdir[2]*ut.sz
+    Nw = TB.num_wann
+    Nw0 = Nw//2
+    ones = np.eye(Nw0)
+    soper = np.kron(ones,sig)
+    Nk = len(kk)
+    ens = np.zeros((Nk, TB.num_wann))
+    spins = np.zeros((Nk, TB.num_wann))
+    for ik,k in enumerate(kk):
+        eig1, sp1 = convoluteE(TB, k, soper)
+        ens[ik] = eig1
+        spins[ik] = sp1
+    return ens, spins
+
+
 def weiSpectrum(TB, kk, listWan):
     r"""
     calculated the spectrum at the set of k-points kk
@@ -143,7 +188,7 @@ def projectOperatorR(TB, OpR, k, bandSet):
 
 
 def getColors(wei, cmap=pl.cm.GnBu):
-    return [pl.cm.GnBu(w) for w in wei]
+    return [cmap(w) for w in wei]
 
 def scatterbands(ens, wei, KData, s=1, cmap=pl.cm.GnBu, wmin=0.1, wmax=1):
     Nk, Nb = ens.shape
@@ -153,6 +198,22 @@ def scatterbands(ens, wei, KData, s=1, cmap=pl.cm.GnBu, wmin=0.1, wmax=1):
         pas1 = wei[...,ib] > wmin
         cols1 = getColors(wei[...,ib]*pas1/wmax, cmap=cmap)
         plt.scatter(xx, ens[...,ib], s=s, c=cols1)
+
+
+
+def scatterbands2(ens, wei, KData, s=1, cmap=pl.cm.bwr, wmin=-1, wmax=1, bmin=None, bmax=None):
+    Nk, Nb = ens.shape
+    xx, kpoi, Xmarks, Labels = KData
+
+    if bmin is None:
+        bmin = 0
+    if bmax is None:
+        bmax = Nb
+    
+    for ib in range(bmin,bmax):
+        cols1 = getColors((wei[...,ib] - wmin)/(wmax - wmin), cmap=cmap)
+        plt.scatter(xx, ens[...,ib], s=s, c=cols1)
+
 
 
 

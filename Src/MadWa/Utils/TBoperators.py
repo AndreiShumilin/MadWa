@@ -175,6 +175,35 @@ def VoperatorRCentr(H, centers, Rvects, cell):
 
 
 
+def VoperatorGroup(H, Rvects, cell):
+    r""" create a group velocity operator in r-space 
+    (based only on R-vectors uf cells)
+
+    result is in eV*A
+
+    H - tight-binding Hamiltoniam
+    Rvects - array of (float) r-vectors
+    cell - unit cell
+    """
+    Nr = H.shape[0]
+    Nw = H.shape[1]
+    Vx = np.zeros((Nr,Nw,Nw), dtype=np.complex128)
+    Vy = np.zeros((Nr,Nw,Nw), dtype=np.complex128)
+    Vz = np.zeros((Nr,Nw,Nw), dtype=np.complex128)
+    for irv, rv in enumerate(Rvects):
+        R1 = rv[0]*cell[0] + rv[1]*cell[1] + rv[2]*cell[2]
+        for iw1 in range(Nw):
+            for iw2 in range(Nw):
+                h1 = H[irv,iw1,iw2]
+                Vx[irv,iw1,iw2] = 1j*h1*(R1[0])
+                Vy[irv,iw1,iw2] = 1j*h1*(R1[1])
+                Vz[irv,iw1,iw2] = 1j*h1*(R1[2])
+    return Vx,Vy,Vz
+
+
+
+
+
 @nb.njit
 def kOperator(Or, rvects, deg, kvec, cell):
     """
@@ -215,4 +244,117 @@ def reformatOperator(Op, rvects, Trvects):
         if ok:
             Op1[irv1] += Op[irv]
     return Op
+
+
+def Hermitize(op, rvecs):
+    r"""
+    Makes an operator Hermitian by: (O+O^+)/2
+    op - operator
+    rvecs - r-vectors
+    """
+    Nr, Nw, _ = op.shape
+    op1 = np.zeros((Nr,Nw,Nw), dtype=np.complex128)
+    for ir in range(Nr):
+        rv = rvecs[ir]
+        ir2,ok = ut.FindRv(rvecs, -rv)
+        if ok:
+            o1 = op[ir]
+            o2 = op[ir2]
+            o2c = np.conjugate(np.transpose(o2))
+            o1s = (o1 + o2c)/2
+            o2s = np.conjugate(np.transpose(o1s))
+            op1[ir] = o1s
+            op1[ir2] = o2s
+    return op1
+
+
+def CheckHermit(op, rvecs):
+    r"""
+    Checs how close the operator is to being Hermitian
+    returns the maximal deviation and r-vector corresponding to this deviation
+
+    op - operator
+    rvecs - array of r-vectors
+    """
+    Nr, Nw, _ = op.shape
+
+    dmax = 0
+    rmax = None
+    
+    for ir in range(Nr):
+        rv = rvecs[ir]
+        ir2,ok = ut.FindRv(rvecs, -rv)
+        if ok:
+            o1 = op[ir]
+            o2 = op[ir2]
+            o2c = np.conjugate(np.transpose(o2))
+            dd = (o1 - o2c)
+        else:
+            dd = o1
+        ad = np.max(np.abs(dd))
+        if ad>dmax:
+            dmax = ad
+            rmax = rv
+    return dmax, rmax
+
+
+
+def MultRoperators(Op1, Op2, rvects1, rvects2=None, 
+                    RelRvects1 = None, RelRvects2 = None, 
+                 Trvects=None):
+    r"""
+    calculates the product of two operators in TB-model (in coordinate representation)
+    Op1, Op2 - operators
+    rvects1, rvects2 - rvectors for the operator (by default they are the same)
+    RelRvects1, RelRvects2 - "relevant" vectors for the operators 
+                            can be used to facilitate calcultation when large r-vectros yield small contribution
+                            by default all r-vectors are relevant
+    Trvects - r-vectors of the resulting operator (by default equal to rvects1)
+    """
+    if rvects2 is None:
+        rvects2 = rvects1
+    if Trvects is None:
+        Trvects = rvects1
+    if RelRvects1 is None:
+        RelRvects1 = rvects1
+    if RelRvects2 is None:
+        RelRvects2 = rvects2
+    
+    Nr1 = len(Trvects)
+    Nw = Op1.shape[1]
+    Res = np.zeros((Nr1, Nw, Nw), dtype=np.complex128)
+    for rv1 in RelRvects1:
+        irv1, fou1 = ut.FindRv(rvects1, rv1)
+        for rv2 in RelRvects2:
+            irv2, fou2 = ut.FindRv(rvects2, rv2)
+            rvT = rv1 + rv2
+            irvT, fouT = ut.FindRv(Trvects, rvT)
+            # if irvT==41:
+            #     print(irvT, rv1, rv2)
+            all_ok = fou1 and fou2 and fouT
+            if all_ok:
+                o1 = Op1[irv1]
+                o2 = Op2[irv2]
+                Res[irvT] += o1@o2
+    return Res
+
+
+
+def dToperatorR(oR, H, rvects, relRrvects=None):
+    r"""
+    calculation of a time-derivative of an operator oR
+    by the expression 1j*(H*oR - oR*H)  
+    (\hbar=1 in all the code)
+    rvects - r-vectors of Hamiltonian/operator
+
+    relRrvects - relevant r-vectors of the operator (all by default)
+    """
+    if relRrvects is None:
+        relRrvects = rvects
+    T1 = MultRoperators(H, oR, rvects, RelRvects2 = relRrvects)
+    T2 = MultRoperators(oR, H, rvects, RelRvects1 = relRrvects)
+    res = 1j*(T1-T2)
+    return res
+
+
 
