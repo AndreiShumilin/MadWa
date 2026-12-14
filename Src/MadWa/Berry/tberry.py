@@ -49,7 +49,7 @@ def TBerry(H_ij, rvects, deg, kvec, cell, fermi_energy):
             if n == m: 
                 continue        
             dE = E[n] - E[m]
-            if np.abs(dE) < 1e-14: 
+            if np.abs(dE) < 1e-16: 
                 continue # Avoid division by zero
             term_xy = (v_x[n, m] * v_y[m, n] - v_y[n, m] * v_x[m, n])
             term_xz = (v_x[n, m] * v_z[m, n] - v_z[n, m] * v_x[m, n])
@@ -166,16 +166,18 @@ def berry_2Dmap(H_ij,rvects,deg, cell, corner, b1, b2, k_mesh, fermi_energy, rec
     berry_map_xz = -apply_custom_log(omg_xz_2D)
     berry_map_yz = -apply_custom_log(omg_yz_2D)
     
+    combined = np.column_stack((omg_yz_2D.flatten(), omg_xz_2D.flatten(), omg_xy_2D.flatten()))
+    header = f"{'Omega_yz':>19} {'Omega_xz':>19} {'Omega_xy':>19}"
+    np.savetxt('TBerry_curv_kslice.dat',combined, fmt='%20e', header = header )
+    print('Data saved in TBerry_curv_kslice.dat file!')
+    
     save_berry_plot(s1, s2,  berry_map_xy, band_grid, fermi_energy, 'xy')
     save_berry_plot(s1, s2,  berry_map_xz, band_grid, fermi_energy, 'xz')
     save_berry_plot(s1, s2,  berry_map_yz, band_grid, fermi_energy, 'yz')
+   
     print('Saving 2D maps for the Berry curvature')
-    header = f"{'Omega_yz':>19} {'Omega_xz':>19} {'Omega_xy':>19}"
     #combined = np.column_stack((berry_map_yz.flatten(), berry_map_xz.flatten(), berry_map_xy.flatten()))
-    combined = np.column_stack((omg_yz_2D.flatten(), omg_xz_2D.flatten(), omg_xy_2D.flatten()))
-    
-    np.savetxt('TBerry_curv_kslice.dat',combined, fmt='%20e', header = header )
-    print('Data saved in TBerry_curv_kslice.dat file!')
+
 
 @nb.njit
 def berry_coarse(centers, H_ij, rvects, deg, cell, fermi_energy):

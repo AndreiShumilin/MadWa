@@ -190,38 +190,7 @@ def makeblocks(proj: typing.List[typing.Dict]) -> typing.List[Block]:
         bl.calcL()
     return Lblocks
 
-def L_BlocksToMatr(Nf: int, lst: typing.List[Block], xiDict) -> typing.Tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """
-    Convert block L operators to full matrices.
 
-    Args:
-        Nf (int): Total number of Wannier functions.
-        lst (List[Block]): List of Block objects.
-
-    Returns:
-        Tuple[np.ndarray, np.ndarray, np.ndarray]: Lx, Ly, Lz matrices.
-    """
-    Lx = np.zeros((Nf, Nf), dtype=np.complex128)
-    Ly = np.zeros((Nf, Nf), dtype=np.complex128)
-    Lz = np.zeros((Nf, Nf), dtype=np.complex128)
-    for blk in lst:
-        if not hasattr(blk, 'Lx'):
-            continue
-        aname = blk.atom_name
-        info = (aname, blk.l, blk.l)
-        if info in xiDict.keys():
-            power = xiDict[info]
-        else:
-            power = 1
-            
-        for i in range(blk.N):
-            for j in range(blk.N):
-                i1 = blk.psiN[i]
-                i2 = blk.psiN[j]
-                Lx[i1, i2] = blk.Lx[i, j] * power
-                Ly[i1, i2] = blk.Ly[i, j] * power
-                Lz[i1, i2] = blk.Lz[i, j] * power
-    return Lx, Ly, Lz
 
 
 def L_BlocksToMatr(Nf: int, lst: typing.List[Block], xiDict={}):

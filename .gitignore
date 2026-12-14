@@ -16,3 +16,4 @@ Tutorials/
 
 # A folder to run temporary projects
 TMP/
+*.ipynb
