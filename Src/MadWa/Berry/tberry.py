@@ -224,9 +224,12 @@ def AHC_ref(omg_xy, omg_yz, omg_xz, weights, cell, Dim2D = False):
 
     for i in range(N):
         w = weights[i]
-        s_xy += omg_xy[i]*w
-        s_xz += omg_xz[i]*w
-        s_yz += omg_yz[i]*w
+        if omg_xy[i] > 1e-8:
+            s_xy += omg_xy[i]*w
+        if omg_xz[i] > 1e-8:
+            s_xz += omg_xz[i]*w
+        if omg_yz[i] > 1e-8:
+            s_yz += omg_yz[i]*w
         
     sigma_xy = s_xy*to_S_cm/Va
     sigma_xz = s_xz*to_S_cm/Va
