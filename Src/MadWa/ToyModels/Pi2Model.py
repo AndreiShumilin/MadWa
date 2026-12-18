@@ -27,13 +27,19 @@ class PiModel2D:
     ts, tp --- sigma- and pi-bonds respectively
     a - size of the cell
     kap - spin-orbit coupling
+
+    kapR - Rashba spin-orbit terms in sigma-hoppings (combines SOC and broken mirror)
+    tM - "magnetic" mart of the hopping (sigma-term) (will provide TF-odd velocity)
     """
 
-    def __init__(self,ts=1, tp=0.0,a=1,kap=0.1, bx=0.3, by=0.3):
+    def __init__(self,ts=1, tp=0.0,a=1,kap=0.1, bx=0.3, by=0.3,
+                kapR = 0.0, tM = 0.0):
         self.ts = ts
         self.tp = tp
+        self.tM = tM
         self.a = a
         self.kap = kap
+        self.kapR = kapR
         self.bx = bx
         self.by = by
         self.rvecs = np.array([(0,0,0),(1,0,0),(-1,0,0),(0,1,0),(0,-1,0)])

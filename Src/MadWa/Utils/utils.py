@@ -194,4 +194,17 @@ def getPsi(TB, k, ib):
     return psi
 
 
+def spectrum(TB, kk):
+    r"""
+    calculated the spectrum at the set of k-points kk
+    """
+    Nk = len(kk)
+    ens = np.zeros((Nk, TB.num_wann))
+    for ik,k in enumerate(kk):
+        Hk = TB.get_Hk(k)
+        eig1 = np.linalg.eigvalsh(Hk)
+        ens[ik] = eig1
+    return ens
+
+
 
